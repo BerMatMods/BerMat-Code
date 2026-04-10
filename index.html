@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>BERMAT-CODE | Desarrollo Web, Bots & WhatsApp Mods</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg: #05060a;
+      --bg-light: #0d0f17;
+      --text: #e8eaf0;
+      --accent: #00f5c8;
+      --accent-dim: rgba(0, 245, 200, 0.15);
+      --nav-height: 72px;
+      --font-main: 'Outfit', system-ui, sans-serif;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font-main);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* CANVAS OPTIMIZADO */
+    #particleCanvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: -1;
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(800px circle at 50% 30%, rgba(0,245,200,0.06) 0%, transparent 60%);
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    /* NAV TRANSPARENTE CON BLUR + LOGO */
+    nav {
+      position: fixed;
+      top: 0; width: 100%;
+      height: var(--nav-height);
+      background: rgba(5, 6, 10, 0.25);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 5%;
+      z-index: 100;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      will-change: transform;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: #fff;
+      text-decoration: none;
+      text-transform: uppercase;
+    }
+    .logo span { color: var(--accent); }
+    .logo-img {
+      width: 36px;
+      height: 36px;
+      object-fit: contain;
+      filter: drop-shadow(0 0 8px rgba(0,245,200,0.4));
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 2.5rem;
+      list-style: none;
+    }
+
+    .nav-links a {
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 1.05rem;
+      position: relative;
+      padding: 0.5rem 0;
+      transition: color 0.3s;
+    }
+    .nav-links a::after {
+      content: ''; position: absolute; bottom: 0; left: 0;
+      width: 0; height: 2px; background: var(--accent);
+      transition: width 0.3s;
+    }
+    .nav-links a:hover { color: var(--accent); }
+    .nav-links a:hover::after { width: 100%; }
+
+    /* MENÚ HAMBURGUESA */
+    .menu-toggle {
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      display: none; align-items: center; justify-content: center;
+      cursor: pointer; z-index: 101; position: relative;
+      transition: all 0.3s ease;
+    }
+    .menu-toggle:hover { 
+      background: rgba(255,255,255,0.1); 
+      border-color: rgba(255,255,255,0.2);
+      transform: scale(1.05);
+    }
+    .menu-toggle span {
+      position: absolute; width: 20px; height: 2px;
+      background: #fff; border-radius: 2px;
+      transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+      left: 12px;
+    }
+    .menu-toggle span:nth-child(1) { transform: translateY(-6px); }
+    .menu-toggle span:nth-child(3) { transform: translateY(6px); }
+    
+    .menu-toggle.active { background: rgba(255,255,255,0.15); }
+    .menu-toggle.active span:nth-child(1) { transform: rotate(45deg); background: #fff; }
+    .menu-toggle.active span:nth-child(2) { opacity: 0; }
+    .menu-toggle.active span:nth-child(3) { transform: rotate(-45deg); background: #fff; }
+
+    .menu-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.6);
+      backdrop-filter: blur(3px);
+      z-index: 99;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.3s;
+    }
+    .menu-overlay.active { opacity: 1; pointer-events: auto; }
+
+    /* HERO */
+    #inicio {
+      position: relative; z-index: 10;
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: calc(var(--nav-height) + 2rem) 5% 4rem;
+    }
+    .hero-content { text-align: center; max-width: 900px; }
+    .hero-content h1 {
+      font-size: clamp(2.4rem, 7vw, 4rem);
+      font-weight: 800; line-height: 1.1; margin-bottom: 1rem;
+      background: linear-gradient(135deg, #ffffff 0%, var(--accent) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero-content p {
+      font-size: clamp(1rem, 2.2vw, 1.35rem);
+      margin-bottom: 1.5rem; color: #a5aab8; max-width: 700px; margin-inline: auto;
+    }
+    .btn {
+      display: inline-block; padding: 1rem 2.6rem;
+      background: transparent; color: var(--accent);
+      border: 2px solid var(--accent); border-radius: 50px;
+      text-decoration: none; font-weight: 700; font-size: 1.05rem;
+      transition: all 0.3s; letter-spacing: 0.5px;
+    }
+    .btn:hover {
+      background: var(--accent); color: var(--bg);
+      transform: translateY(-3px); box-shadow: 0 10px 25px rgba(0, 245, 200, 0.3);
+    }
+
+    /* SERVICIOS */
+    section { position: relative; z-index: 10; padding: 5rem 5%; }
+    .section-title {
+      text-align: center; font-size: clamp(1.8rem, 4.5vw, 2.4rem);
+      font-weight: 800; margin-bottom: 3rem; color: #fff;
+    }
+    .section-title span { color: var(--accent); }
+
+    .services-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.8rem; max-width: 1200px; margin: 0 auto;
+    }
+    .card {
+      background: rgba(13, 15, 23, 0.7); padding: 2rem 1.6rem;
+      border-radius: 16px; border: 1px solid var(--accent-dim);
+      transition: transform 0.3s, border-color 0.3s; text-align: center;
+      backdrop-filter: blur(5px);
+    }
+    .card:hover {
+      transform: translateY(-6px); border-color: rgba(0, 245, 200, 0.3);
+    }
+    .icon {
+      width: 48px; height: 48px; margin: 0 auto 1rem;
+      color: var(--accent);
+    }
+    .card h3 { margin: 0.8rem 0; color: #fff; font-size: 1.3rem; font-weight: 700; }
+    .card p { color: #9ea3b0; font-size: 0.93rem; }
+
+    /* WHATSAPP MOD CARD - SIN POPULAR */
+    .mod-card {
+      background: linear-gradient(135deg, rgba(0,245,200,0.1) 0%, rgba(13,15,23,0.8) 100%);
+      border: 2px solid var(--accent);
+    }
+
+    /* CONTACTO */
+    #contacto {
+      background: rgba(13, 15, 23, 0.9); text-align: center;
+      border-top: 1px solid var(--accent-dim); border-bottom: 1px solid var(--accent-dim);
+    }
+    .contact-info { max-width: 650px; margin: 0 auto; }
+    .contact-info a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    .contact-info a:hover { text-decoration: underline; }
+    .contact-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin: 2rem 0;
+      text-align: left;
+    }
+    .contact-item {
+      background: rgba(255,255,255,0.03);
+      padding: 1rem;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+    .contact-item strong {
+      display: block;
+      color: var(--accent);
+      margin-bottom: 0.3rem;
+      font-size: 0.9rem;
+    }
+    .contact-item span, .contact-item a {
+      color: #b0b5c0;
+      font-size: 0.95rem;
+      word-break: break-all;
+    }
+    .contact-item a { color: var(--accent); }
+    .contact-item a:hover { text-decoration: underline; }
+
+    /* REDES SOCIALES */
+    .social-section {
+      padding: 3rem 5%;
+      text-align: center;
+      background: rgba(5, 6, 10, 0.95);
+      border-top: 1px solid var(--accent-dim);
+    }
+    .social-title {
+      font-size: 1.2rem;
+      font-weight: 600;
+      margin-bottom: 1.5rem;
+      color: #888;
+    }
+    .social-links {
+      display: flex;
+      justify-content: center;
+      gap: 1.2rem;
+      flex-wrap: wrap;
+    }
+    .social-link {
+      width: 50px; height: 50px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.3s;
+    }
+    .social-link:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      transform: translateY(-4px) scale(1.1);
+    }
+    .social-link svg {
+      width: 24px; height: 24px;
+      fill: #fff;
+      transition: fill 0.3s;
+    }
+    .social-link:hover svg { fill: var(--bg); }
+
+    /* FOOTER */
+    footer {
+      position: relative; z-index: 10;
+      text-align: center; padding: 2rem;
+      background: #020305;
+      color: #5a5f6b;
+      font-size: 0.9rem;
+    }
+
+    /* BOTÓN WHATSAPP FLOTANTE */
+    .whatsapp-float {
+      position: fixed;
+      bottom: 25px; right: 25px;
+      width: 60px; height: 60px;
+      background: #25d366;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 20px rgba(37, 211, 102, 0.4);
+      z-index: 1000;
+      transition: all 0.3s;
+      animation: pulse 2s infinite;
+    }
+    .whatsapp-float:hover {
+      transform: scale(1.1);
+      box-shadow: 0 6px 30px rgba(37, 211, 102, 0.6);
+      animation: none;
+    }
+    .whatsapp-float svg {
+      width: 32px; height: 32px;
+      fill: #fff;
+    }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 4px 20px rgba(37, 211, 102, 0.4); }
+      50% { box-shadow: 0 4px 30px rgba(37, 211, 102, 0.7); }
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 768px) {
+      .logo { font-size: 1.3rem; }
+      .logo-img { width: 32px; height: 32px; }
+      
+      .menu-toggle { display: flex; }
+      .nav-links {
+        position: fixed; top: var(--nav-height); left: 0; width: 100%;
+        background: rgba(5, 6, 10, 0.98);
+        backdrop-filter: blur(15px);
+        flex-direction: column; align-items: center; padding: 1.5rem 0; gap: 0;
+        transform: translateY(-100%); opacity: 0; pointer-events: none;
+        transition: all 0.3s;
+        border-bottom: 1px solid var(--accent-dim);
+      }
+      .nav-links.active { transform: translateY(0); opacity: 1; pointer-events: auto; }
+      .nav-links li {
+        padding: 1rem 0; opacity: 0; transform: translateY(10px);
+        transition: all 0.25s;
+      }
+      .nav-links.active li { opacity: 1; transform: translateY(0); }
+      .nav-links.active li:nth-child(1) { transition-delay: 0.05s; }
+      .nav-links.active li:nth-child(2) { transition-delay: 0.1s; }
+      .nav-links.active li:nth-child(3) { transition-delay: 0.15s; }
+      
+      .whatsapp-float {
+        bottom: 20px; right: 20px;
+        width: 55px; height: 55px;
+      }
+      .whatsapp-float svg { width: 28px; height: 28px; }
+      
+      .contact-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="particleCanvas"></canvas>
+  <div class="overlay"></div>
+  <div class="menu-overlay" id="menuOverlay"></div>
+
+  <nav>
+    <a href="#inicio" class="logo">
+      <img src="https://i.postimg.cc/Xv7G9WFG/1755667396-removebg-preview.png" alt="Logo" class="logo-img" loading="lazy">
+      BERMAT<span>-CODE</span>
+    </a>
+    <button class="menu-toggle" aria-label="Menú">
+      <span></span><span></span><span></span>
+    </button>
+    <ul class="nav-links">
+      <li><a href="#inicio">Inicio</a></li>
+      <li><a href="#servicios">Servicios</a></li>
+      <li><a href="#contacto">Contacto</a></li>
+    </ul>
+  </nav>
+
+  <header id="inicio">
+    <div class="hero-content">
+      <h1>BERMAT-CODE</h1>
+      <p>Desarrollo web profesional, automatización de bots y modificación de WhatsApp con las mejores funciones premium. Transformo ideas en soluciones digitales potentes.</p>
+      <a href="#contacto" class="btn">Iniciar Proyecto</a>
+    </div>
+  </header>
+
+  <section id="servicios">
+    <h2 class="section-title">Mis <span>Servicios</span></h2>
+    <div class="services-grid">
+      <div class="card mod-card">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+          <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+        <h3>WhatsApp Mods</h3>
+        <p>Versiones modificadas de WhatsApp con funciones avanzadas: anti-eliminación, temas personalizados, privacidad mejorada, envío de archivos grandes y mucho más.</p>
+      </div>
+      
+      <div class="card">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line>
+          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+        </svg>
+        <h3>Páginas Web</h3>
+        <p>Diseño web responsive, rápido y optimizado para SEO. Landing pages, tiendas online y sitios corporativos con las últimas tecnologías.</p>
+      </div>
+      
+      <div class="card">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path>
+        </svg>
+        <h3>Bots & Automatización</h3>
+        <p>Automatización de WhatsApp, Telegram y procesos de negocio. Bots inteligentes para atención al cliente 24/7 y flujos de trabajo automatizados.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="contacto">
+    <h2 class="section-title">Contacto <span>Directo</span></h2>
+    <div class="contact-info">
+      <p style="font-size: 1.1rem; margin-bottom: 2rem;">¿Necesitas un WhatsApp mod con funciones premium o desarrollar tu proyecto web?</p>
+      
+      <div class="contact-grid">
+        <div class="contact-item">
+          <strong>📧 Email</strong>
+          <span>berrocalanthony1@gmail.com</span>
+        </div>
+        <div class="contact-item">
+          <strong>📱 Teléfono / WhatsApp</strong>
+          <span>930569195</span>
+        </div>
+        <div class="contact-item">
+          <strong>✈️ Telegram</strong>
+          <a href="https://t.me/BerMatMods" target="_blank" rel="noopener">@BerMatMods</a>
+        </div>
+      </div>
+      
+      <a href="https://wa.me/51930569195" class="btn" target="_blank">Escríbeme por WhatsApp</a>
+    </div>
+  </section>
+
+  <!-- REDES SOCIALES -->
+  <div class="social-section">
+    <div class="social-title">Sígueme en mis redes</div>
+    <div class="social-links">
+      <a href="https://www.facebook.com/share/1AkThtBRqG/" target="_blank" class="social-link" aria-label="Facebook">
+        <svg viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+      </a>
+      <a href="https://www.instagram.com/anthz_berrocal?igsh=MXFvamljcnN2bzJkbg==" target="_blank" class="social-link" aria-label="Instagram">
+        <svg viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+      </a>
+      <a href="https://vm.tiktok.com/ZS9LNr4pogjC4-dQPce/" target="_blank" class="social-link" aria-label="TikTok">
+        <svg viewBox="0 0 24 24"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>
+      </a>
+      <a href="https://x.com/AntonioBer94665" target="_blank" class="social-link" aria-label="Twitter">
+        <svg viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+      </a>
+      <a href="https://wa.me/51930569195" target="_blank" class="social-link" aria-label="WhatsApp">
+        <svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+      </a>
+    </div>
+  </div>
+
+  <footer>
+    <p>Todos los derechos reservados.</p>
+  </footer>
+
+  <!-- BOTÓN WHATSAPP FLOTANTE -->
+  <a href="https://wa.me/51930569195" class="whatsapp-float" target="_blank" rel="noopener" aria-label="WhatsApp">
+    <svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+  </a>
+
+  <script>
+    // MENÚ MÓVIL
+    const menuToggle = document.querySelector('.menu-toggle');
+    const navLinks = document.querySelector('.nav-links');
+    const overlay = document.getElementById('menuOverlay');
+
+    function toggleMenu() {
+      const isActive = menuToggle.classList.toggle('active');
+      navLinks.classList.toggle('active');
+      overlay.classList.toggle('active');
+      document.body.style.overflow = isActive ? 'hidden' : '';
+    }
+
+    menuToggle.addEventListener('click', toggleMenu);
+    overlay.addEventListener('click', toggleMenu);
+    document.querySelectorAll('.nav-links a').forEach(link => {
+      link.addEventListener('click', () => { if(navLinks.classList.contains('active')) toggleMenu(); });
+    });
+
+    // PARTÍCULAS CON REGENERACIÓN AUTOMÁTICA
+    const canvas = document.getElementById('particleCanvas');
+    const ctx = canvas.getContext('2d', { alpha: true });
+    let particles = [];
+    const isMobile = window.innerWidth < 768;
+    const TARGET_COUNT = isMobile ? 100 : 180;
+    const CONNECTION_DIST = isMobile ? 70 : 100;
+    const ATTRACT_RADIUS = 250;
+    const REGEN_THRESHOLD = 35; // Distancia para considerar "agrupadas"
+    let attraction = { x: 0, y: 0, active: false };
+    let lastPos = { x: 0, y: 0 };
+    let isScrolling = false;
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      initParticles();
+    }
+
+    class Particle {
+      constructor(x, y) {
+        this.x = x !== undefined ? x : Math.random() * canvas.width;
+        this.y = y !== undefined ? y : Math.random() * canvas.height;
+        this.vx = (Math.random() - 0.5) * 0.4;
+        this.vy = (Math.random() - 0.5) * 0.4;
+        this.size = Math.random() * 1.5 + 0.5;
+        this.brightness = Math.random() * 0.5 + 0.5;
+        this.pulse = Math.random() * Math.PI * 2;
+        this.clustered = false;
+      }
+      
+      update() {
+        // Movimiento natural
+        this.vx += (Math.random() - 0.5) * 0.015;
+        this.vy += (Math.random() - 0.5) * 0.015;
+        
+        // Limitar velocidad
+        const speed = Math.hypot(this.vx, this.vy);
+        if (speed > 0.9) {
+          this.vx = (this.vx / speed) * 0.9;
+          this.vy = (this.vy / speed) * 0.9;
+        }
+
+        // Atracción al toque (solo si no hay scroll)
+        if (attraction.active && !isScrolling) {
+          const dx = attraction.x - this.x;
+          const dy = attraction.y - this.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < ATTRACT_RADIUS) {
+            const force = (1 - dist / ATTRACT_RADIUS) * 0.1;
+            this.vx += dx * force;
+            this.vy += dy * force;
+            this.clustered = dist < REGEN_THRESHOLD;
+          } else {
+            this.clustered = false;
+          }
+        } else {
+          this.clustered = false;
+        }
+
+        this.x += this.vx;
+        this.y += this.vy;
+        
+        // Amortiguación
+        this.vx *= 0.97;
+        this.vy *= 0.97;
+
+        // Wrap infinito
+        if (this.x < -10) this.x = canvas.width + 10;
+        if (this.x > canvas.width + 10) this.x = -10;
+        if (this.y < -10) this.y = canvas.height + 10;
+        if (this.y > canvas.height + 10) this.y = -10;
+        
+        this.pulse += 0.025;
+      }
+      
+      draw() {
+        const alpha = 0.35 + Math.sin(this.pulse) * 0.25 * this.brightness;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(0, 245, 200, ${alpha})`;
+        ctx.fill();
+        
+        // Efecto neón exterior
+        if (this.brightness > 0.6) {
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.size * 2.2, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(0, 245, 200, ${alpha * 0.25})`;
+          ctx.fill();
+        }
+      }
+      
+      // Verificar si debe regenerarse (está muy agrupada)
+      shouldRegenerate(otherParticles) {
+        if (!this.clustered) return false;
+        let closeCount = 0;
+        for (let p of otherParticles) {
+          if (p === this) continue;
+          const dist = Math.hypot(this.x - p.x, this.y - p.y);
+          if (dist < REGEN_THRESHOLD) closeCount++;
+        }
+        return closeCount >= 3; // Si hay 3+ partículas muy cerca, regenerar
+      }
+    }
+
+    function initParticles() {
+      particles = [];
+      for (let i = 0; i < TARGET_COUNT; i++) {
+        particles.push(new Particle());
+      }
+    }
+
+    function animate() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      
+      // Actualizar y dibujar
+      for (let p of particles) {
+        p.update();
+        p.draw();
+      }
+
+      // Conexiones entre partículas cercanas
+      for (let i = 0; i < particles.length; i++) {
+        for (let j = i + 1; j < particles.length; j++) {
+          const dx = particles[i].x - particles[j].x;
+          const dy = particles[i].y - particles[j].y;
+          const distSq = dx * dx + dy * dy;
+          
+          if (distSq < CONNECTION_DIST * CONNECTION_DIST) {
+            const dist = Math.sqrt(distSq);
+            const alpha = 0.18 * (1 - dist / CONNECTION_DIST);
+            ctx.strokeStyle = `rgba(0, 245, 200, ${alpha})`;
+            ctx.lineWidth = 0.6;
+            ctx.beginPath();
+            ctx.moveTo(particles[i].x, particles[i].y);
+            ctx.lineTo(particles[j].x, particles[j].y);
+            ctx.stroke();
+          }
+        }
+      }
+
+      // REGENERACIÓN AUTOMÁTICA: si partículas se agrupan, crear nuevas en bordes
+      if (particles.length < TARGET_COUNT + 20) { // Límite máximo temporal
+        const toRegenerate = particles.filter(p => p.shouldRegenerate(particles));
+        for (let p of toRegenerate) {
+          // Remover partícula agrupada y crear nueva en borde aleatorio
+          const idx = particles.indexOf(p);
+          if (idx > -1) {
+            particles.splice(idx, 1);
+            // Nueva partícula en borde aleatorio
+            let newX, newY;
+            const edge = Math.floor(Math.random() * 4);
+            switch(edge) {
+              case 0: newX = Math.random() * canvas.width; newY = -20; break;
+              case 1: newX = canvas.width + 20; newY = Math.random() * canvas.height; break;
+              case 2: newX = Math.random() * canvas.width; newY = canvas.height + 20; break;
+              case 3: newX = -20; newY = Math.random() * canvas.height; break;
+            }
+            particles.push(new Particle(newX, newY));
+          }
+        }
+      }
+      
+      // Mantener conteño objetivo removiendo exceso gradualmente
+      if (particles.length > TARGET_COUNT + 10) {
+        particles.sort((a, b) => (a.clustered ? 1 : 0) - (b.clustered ? 1 : 0));
+        particles.splice(TARGET_COUNT);
+      }
+      
+      requestAnimationFrame(animate);
+    }
+
+    // Detección de scroll para no interferir
+    let scrollTimeout;
+    window.addEventListener('scroll', () => {
+      isScrolling = true;
+      clearTimeout(scrollTimeout);
+      scrollTimeout = setTimeout(() => { isScrolling = false; }, 150);
+    }, { passive: true });
+
+    // Interacción con partículas
+    window.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch') {
+        lastPos.x = e.clientX;
+        lastPos.y = e.clientY;
+      }
+      attraction.x = e.clientX;
+      attraction.y = e.clientY;
+      attraction.active = true;
+    }, { passive: true });
+
+    window.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch' && !isScrolling) {
+        const dx = e.clientX - lastPos.x;
+        const dy = e.clientY - lastPos.y;
+        if (Math.hypot(dx, dy) < 5) {
+          attraction.x = e.clientX;
+          attraction.y = e.clientY;
+          attraction.active = true;
+        } else {
+          attraction.active = false;
+        }
+        lastPos.x = e.clientX;
+        lastPos.y = e.clientY;
+      }
+    }, { passive: true });
+
+    window.addEventListener('pointerup', () => { attraction.active = false; }, { passive: true });
+    window.addEventListener('resize', resize);
+    
+    resize();
+    animate();
+  </script>
+</body>
+</html>
